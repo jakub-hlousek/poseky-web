@@ -1,3 +1,17 @@
+/* Fonts: hosted with the site, Czech characters included (SIL Open Font License) */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("assets/fonts/bricolage-grotesque.woff") format("woff");
+  font-weight: 300 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Archivo";
+  src: url("assets/fonts/archivo.woff") format("woff");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
 /* Poseky: design tokens */
 :root {
   --pokos: #2E6413;
@@ -87,11 +101,8 @@ a:hover { color: var(--noc); }
   background: var(--rosa);
   border-bottom: 1px solid #DCE2CF;
 }
-.top__logo {
-  display: flex; align-items: center; gap: 0.5rem; text-decoration: none; color: var(--noc);
-  font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; letter-spacing: -0.02em;
-  transition: opacity 0.25s ease;
-}
+.top__logo { display: block; transition: opacity 0.25s ease; }
+.top__logo img { height: 2.5rem; width: auto; }
 .js .top:not(.is-past) .top__logo { opacity: 0; pointer-events: none; }
 .top__nav { display: flex; gap: var(--s-3); margin-left: auto; }
 .top__nav a { color: var(--noc); text-decoration: none; font-weight: 600; font-size: 0.9375rem; padding: 0.5rem 0; }
@@ -129,12 +140,7 @@ a:hover { color: var(--noc); }
 .names .keep { font-weight: 800; }
 .names .drop { font-weight: 300; display: inline-block; overflow: hidden; }
 .names, .lockup { opacity: 0; }
-.lockup { flex-direction: row; justify-content: center; gap: clamp(0.75rem, 2vw, 1.5rem); }
-.lockup img { width: clamp(4.5rem, 11vw, 9.5rem); height: auto; }
-.lockup__word {
-  font-family: var(--font-display); font-weight: 800; font-size: var(--fs-hero);
-  line-height: 1; letter-spacing: -0.03em;
-}
+.lockup img { width: clamp(16rem, 58vw, 38rem); height: auto; }
 
 .lawn {
   position: absolute; inset: 0;

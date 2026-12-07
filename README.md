@@ -10,6 +10,8 @@ Jednostránkový web firmy Poseky (Vojtěch Pokorný a Daniel Sekyra): sekání 
 - `styles.css` vzhled, barvy a písma jsou nahoře jako proměnné (design tokeny)
 - `script.js` úvodní animace: sekačka při scrollování „rozepíná“ trávník jako zip
 - `favicon.svg`, `assets/` logo, ikona a obrázek pro sdílení
+- `assets/logo.svg` celé logo, nápis „poseky“ je převedený na křivky, takže nezávisí na písmu
+- `assets/fonts/` písma Bricolage Grotesque (nadpisy) a Archivo (texty) uložená přímo na webu, s českými znaky. Licence SIL Open Font License je přiložená.
 
 ## Co je potřeba doplnit
 
