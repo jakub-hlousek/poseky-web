@@ -352,4 +352,40 @@
     setInterval(() => { if (on) { speed *= 0.5; mix(); } }, 150);
     document.addEventListener('visibilitychange', () => { if (ac && on) (document.hidden ? ac.suspend() : ac.resume()); });
   }
+
+  // Who comes to you: the equation builds step by step as you scroll; nothing moves across other words
+  const story = document.querySelector('[data-story]');
+  if (story) {
+    const drawStory = () => {
+      const r = story.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const q = reduce.matches ? 1 : clamp((vh * 0.92 - r.top) / (vh * 0.5));
+      story.classList.toggle('s1', q > 0.15);
+      story.classList.toggle('s2', q > 0.35);
+      story.classList.toggle('s3', q > 0.55);
+      story.classList.toggle('s4', q > 0.8);
+    };
+    let storyTick = false;
+    const reqStory = () => { if (!storyTick) { storyTick = true; requestAnimationFrame(() => { storyTick = false; drawStory(); }); } };
+    window.addEventListener('scroll', reqStory, { passive: true });
+    story.classList.add('is-live');
+    drawStory();
+
+    const people = [...document.querySelectorAll('[data-person]')];
+    const activate = (key) => {
+      if (key) story.dataset.active = key; else delete story.dataset.active;
+      people.forEach((p) => p.classList.toggle('is-active', p.dataset.person === key));
+    };
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+    people.forEach((p) => {
+      p.addEventListener('pointerenter', () => { if (fine.matches) activate(p.dataset.person); });
+      p.addEventListener('pointerleave', () => { if (fine.matches) activate(null); });
+    });
+    // On touch screens the person in the middle of the screen is the active one
+    const mid = new IntersectionObserver((es) => es.forEach((e) => {
+      if (fine.matches) return;
+      if (e.isIntersecting) activate(e.target.dataset.person);
+    }), { rootMargin: '-45% 0px -45% 0px' });
+    people.forEach((p) => mid.observe(p));
+  }
 })();
