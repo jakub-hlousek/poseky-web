@@ -8,7 +8,6 @@
 
   const stage = hero.querySelector('.hero__stage');
   const left = hero.querySelector('[data-lawn-left]');
-  const right = hero.querySelector('[data-lawn-right]');
   const mower = hero.querySelector('[data-mower]');
   const hint = hero.querySelector('[data-hint]');
   const zip = hero.querySelector('[data-zip]');
@@ -28,6 +27,10 @@
   const phase = (p, from, len) => clamp((p - from) / len);
 
   let flight = [];
+  let lastClip = '';
+  let mowerH = 0;
+  // shared with the particles, so they never measure the page themselves
+  const heroState = { mowerX: 0, mowerBottom: 0, boxes: [], p: 0 };
   let ticking = false;
   let isStatic = false;
 
@@ -78,7 +81,7 @@
 
     // 1. The mower runs down the middle and unzips the lawn behind it.
     const z = ease(phase(p, 0, 0.5));
-    const mh = mower.getBoundingClientRect().height || 80;
+    const mh = mowerH || (mowerH = mower.getBoundingClientRect().height || 80);
     const start = mh + 16;
     const apex = lerp(start, H, z);
     const open = lerp(0, W / 2, z);
@@ -86,14 +89,16 @@
     const settle = ease(phase(p, 0.5, 0.2));
     const edge = settle * (narrow ? 0.86 : 0.74) * H;
     const mid = W / 2;
-    left.style.clipPath = `polygon(0 ${edge}px, ${mid - open}px ${edge}px, ${mid}px ${apex}px, ${mid}px ${H}px, 0 ${H}px)`;
-    right.style.clipPath = `polygon(${W}px ${edge}px, ${mid + open}px ${edge}px, ${mid}px ${apex}px, ${mid}px ${H}px, ${W}px ${H}px)`;
+    // One lawn layer, cut in a V: half the repainting of two halves
+    const clip = `polygon(0 ${edge.toFixed(1)}px, ${(mid - open).toFixed(1)}px ${edge.toFixed(1)}px, ${mid}px ${apex.toFixed(1)}px, ${(mid + open).toFixed(1)}px ${edge.toFixed(1)}px, ${W}px ${edge.toFixed(1)}px, ${W}px ${H}px, 0 ${H}px)`;
+    if (clip !== lastClip) { left.style.clipPath = clip; lastClip = clip; }
 
     // After the zip is open the mower keeps going and leaves the screen.
     const away = ease(phase(p, 0.5, 0.14));
     const mowerY = Math.min(apex, H - 6) - mh + away * (mh + 60);
     mower.style.transform = `translate(-50%, ${mowerY}px)`;
     mower.style.visibility = away >= 0.99 ? 'hidden' : 'visible';
+    heroState.mowerX = mid; heroState.mowerBottom = mowerY + mh; heroState.p = p;
     zip.style.transform = `translate(-50%, ${apex}px)`;
     zip.style.opacity = String(1 - settle);
     hint.style.opacity = String(1 - clamp(p * 8));
@@ -126,6 +131,7 @@
     end.classList.toggle('is-on', fin > 0.5);
 
     if (top) top.classList.toggle('is-past', p >= 0.98);
+    heroState.boxes = p > 0.4 ? textBoxes() : [];
   }
 
   function request() {
@@ -143,7 +149,7 @@
   }
 
   window.addEventListener('scroll', request, { passive: true });
-  window.addEventListener('resize', () => { measure(); request(); });
+  window.addEventListener('resize', () => { measure(); mowerH = 0; request(); });
   reduce.addEventListener('change', setMode);
   setMode();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); render(); });
@@ -451,10 +457,11 @@
 
   // ---------- Particles ----------
   const rnd = (a, b) => a + Math.random() * (b - a);
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
   const fitCanvas = (cv) => {
     const st = { cv, ctx: cv.getContext('2d'), W: 0, H: 0 };
     const fit = () => {
-      const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+      const r = cv.getBoundingClientRect(), d = Math.min(coarse ? 1.5 : 2, window.devicePixelRatio || 1);
       st.W = r.width; st.H = r.height; cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d);
       st.ctx.setTransform(d, 0, 0, d, 0, 0);
     };
@@ -468,7 +475,7 @@
   };
   let px = 0, py = 0;
   // Particles never cross the hero text: we skip any particle inside the visible names or logo
-  const textBoxes = () => {
+  function textBoxes() {
     const sr = stage.getBoundingClientRect(), out = [];
     [names, lockup].forEach((el) => {
       if (parseFloat(el.style.opacity || '0') < 0.02) return;
@@ -484,7 +491,7 @@
       });
     }
     return out;
-  };
+  }
   const inBox = (boxes, x, y, pad) => boxes.some((b) => x > b[0] - pad && x < b[2] + pad && y > b[1] - pad && y < b[3] + pad);
   window.addEventListener('pointermove', (e) => { px = e.clientX / window.innerWidth - 0.5; py = e.clientY / window.innerHeight - 0.5; }, { passive: true });
 
@@ -492,14 +499,17 @@
   const seedsCv = hero.querySelector('[data-fx-seeds]');
   if (seedsCv) {
     const S = fitCanvas(seedsCv);
-    const seeds = Array.from({ length: window.innerWidth < 700 ? 140 : 240 }, () => ({ x: rnd(-2.6, 2.6), y: rnd(-1.5, 1.1), z: rnd(0, 14), r: rnd(0.05, 0.11), k: Math.random() < 0.45, ph: rnd(0, 6) }));
-    let cz = 0, t = 0, lastP = 0;
+    const seeds = Array.from({ length: coarse ? 90 : 240 }, () => ({ x: rnd(-2.6, 2.6), y: rnd(-1.5, 1.1), z: rnd(0, 14), r: rnd(0.05, 0.11), k: Math.random() < 0.45, ph: rnd(0, 6) }));
+    let cz = 0, t = 0, lastP = 0, blank = false;
     loopWhile(hero, (dt) => {
       const { ctx, W, H } = S; t += dt;
-      const p = progress();
+      const p = heroState.p;
+      // the sky is still under the lawn: draw nothing, clear once
+      if (p < 0.04) { if (!blank) { ctx.clearRect(0, 0, W, H); blank = true; } lastP = p; return; }
+      blank = false;
       cz += dt * 0.3 + Math.max(0, p - lastP) * 14; lastP = p;
       ctx.clearRect(0, 0, W, H);
-      const F = W * 0.6, cx = px * 1.1, cy = py * 0.7, boxes = textBoxes();
+      const F = W * 0.6, cx = px * 1.1, cy = py * 0.7, boxes = heroState.boxes;
       for (const s of seeds) {
         const z = ((s.z - cz) % 14 + 14) % 14 + 0.3;
         const x = W / 2 + (s.x + Math.sin(t * 0.6 + s.ph) * 0.15 - cx) * F / z;
@@ -521,20 +531,21 @@
   const clipCv = hero.querySelector('[data-fx-clip]');
   if (clipCv) {
     const S = fitCanvas(clipCv);
-    let bits = [], lastP = 0;
+    let bits = [], lastP = 0, blank = true;
     loopWhile(hero, (dt) => {
       const { ctx, W, H } = S;
-      const p = progress();
+      const p = heroState.p;
       const dp = Math.max(0, p - lastP); lastP = p;
       if (p < 0.4 && dp > 0) {
-        const mr = mower.getBoundingClientRect(), sr = stage.getBoundingClientRect();
-        const ox = mr.left + mr.width / 2 - sr.left, oy = mr.bottom - sr.top;
-        const n = Math.min(40, Math.round(dp * 2600));
+        const ox = heroState.mowerX, oy = heroState.mowerBottom;
+        const n = Math.min(coarse ? 18 : 40, Math.round(dp * (coarse ? 1300 : 2600)));
         for (let i = 0; i < n; i++) bits.push({ x: ox + rnd(-12, 12), y: oy - rnd(0, 20), h: 0, vx: rnd(-160, 160), vy: rnd(-90, 30), vh: rnd(90, 210), a: rnd(0, 6), va: rnd(-9, 9), life: 0 });
       }
+      if (!bits.length) { if (!blank) { ctx.clearRect(0, 0, W, H); blank = true; } return; }
+      blank = false;
       ctx.clearRect(0, 0, W, H);
       bits = bits.filter((b) => b.life < 1.6);
-      const boxes = textBoxes();
+      const boxes = heroState.boxes;
       for (const b of bits) {
         b.life += dt;
         if (b.h > 0 || b.vh > 0) { b.x += b.vx * dt; b.y += b.vy * dt; b.vh -= 420 * dt; b.h = Math.max(0, b.h + b.vh * dt); b.a += b.va * dt; if (b.h === 0) { b.vh = 0; b.vx = 0; b.vy = 0; } }
