@@ -439,7 +439,22 @@ a:hover { color: var(--noc); }
 .t3__flower { position: absolute; width: 6%; aspect-ratio: 1; border-radius: 50%; background: var(--horcice); box-shadow: 0 0 0 2px var(--rosa) inset; translate: -50% -50%; transition: opacity 0.5s, scale 0.5s; }
 .t3__leaf { position: absolute; width: 8%; height: 4%; border-radius: 50%; background: var(--horcice); rotate: var(--r); translate: -50% -50%; transition: opacity 0.5s, scale 0.5s; }
 .t3__leaf:nth-child(3n) { background: var(--hlina); }
-.t3__mowerpos { position: absolute; left: var(--mx); top: var(--my); width: 14%; translate: -50% -50%; }
+.t3__mowerpos { position: absolute; left: var(--mx); top: var(--my); width: 14%; aspect-ratio: 1 / 1.15; translate: -50% -50%; transform-style: preserve-3d; }
+/* The mower is a real 3D box: yellow body with wheels, dark deck, handle leaning back */
+.m3 { --mh: calc(var(--s) * 0.06); position: absolute; inset: 0; display: block; transform-style: preserve-3d; transform: rotateZ(var(--mrot, 0deg)); transition: transform 0.3s; }
+.m3__f { position: absolute; display: block; background: #C4A626; }
+.m3__top { inset: 0; transform: translateZ(var(--mh)); background: var(--horcice); border-radius: 3px; }
+.m3__deck { position: absolute; inset: 28% 24%; border-radius: 2px; background: var(--noc); }
+.m3__front { left: 0; top: 100%; width: 100%; height: var(--mh); transform-origin: top; transform: rotateX(90deg);
+  background: radial-gradient(circle at 16% 55%, var(--noc) 0 22%, transparent 23%), radial-gradient(circle at 84% 55%, var(--noc) 0 22%, transparent 23%), #B89A1F; }
+.m3__back { left: 0; bottom: 100%; width: 100%; height: var(--mh); transform-origin: bottom; transform: rotateX(-90deg);
+  background: radial-gradient(circle at 16% 45%, var(--noc) 0 22%, transparent 23%), radial-gradient(circle at 84% 45%, var(--noc) 0 22%, transparent 23%), #B89A1F; }
+.m3__right { left: 100%; top: 0; width: var(--mh); height: 100%; transform-origin: left; transform: rotateY(-90deg);
+  background: radial-gradient(circle at 50% 14%, var(--noc) 0 30%, transparent 31%), radial-gradient(circle at 50% 86%, var(--noc) 0 30%, transparent 31%), #A88C1C; }
+.m3__left { right: 100%; top: 0; width: var(--mh); height: 100%; transform-origin: right; transform: rotateY(90deg);
+  background: radial-gradient(circle at 50% 14%, var(--noc) 0 30%, transparent 31%), radial-gradient(circle at 50% 86%, var(--noc) 0 30%, transparent 31%), #A88C1C; }
+.m3__handle { position: absolute; left: 6%; width: 88%; height: 150%; bottom: 100%; transform-origin: bottom;
+  transform: translateZ(calc(var(--mh) * 0.7)) rotateX(-62deg); overflow: visible; }
 .t3__mower { display: block; width: 100%; height: auto; transform: rotate(var(--mrot, 0deg)); transition: transform 0.3s; }
 
 /* Seasons */
