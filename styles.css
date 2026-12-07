@@ -104,10 +104,10 @@ a:hover { color: var(--noc); }
 .bar {
   max-width: 76rem; margin: 0 auto; min-height: 4.25rem;
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-2);
-  padding: 0.4rem 0.4rem 0.4rem 1.25rem;
+  padding: 0.5rem 0.5rem 0.5rem 1.25rem;
   background: rgba(241, 244, 230, 0.86);
   -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
-  border: 1.5px solid #D5DCC6; border-radius: 999px;
+  border: 1.5px solid #D5DCC6; border-radius: 18px;
   box-shadow: 0 12px 32px -20px rgba(27, 35, 22, 0.5);
 }
 .logo { display: block; border-radius: 8px; transition: translate 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
@@ -121,20 +121,31 @@ a:hover { color: var(--noc); }
 .logo:hover .lg-cut, .logo:focus-visible .lg-cut { transform: scaleY(1); }
 .logo:hover .lg-tufts, .logo:focus-visible .lg-tufts { transform: scaleY(0); transition-delay: 0.4s; }
 
-.pill ul { position: relative; display: flex; gap: 2px; list-style: none; margin: 0; padding: 4px; border-radius: 999px; background: #E3E9D4; }
-.pill a {
-  position: relative; z-index: 1; display: block; padding: 0.6rem 1rem; border-radius: 999px;
-  color: var(--seda); text-decoration: none; font-weight: 600; font-size: 0.9375rem; transition: color 0.25s;
+/* Navigation is a strip of lawn: the section you read is the strip a little mower has just cut */
+.pill ul {
+  position: relative; display: flex; gap: 0; list-style: none; margin: 0; padding: 0;
+  background: #9CCB5E; border-radius: 0 0 10px 10px; margin-top: 8px;
 }
-.pill a:hover { color: var(--noc); }
+.pill ul::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 9px;
+  background: linear-gradient(135deg, transparent 50%, #9CCB5E 50%) 0 0 / 10px 9px repeat-x,
+              linear-gradient(225deg, transparent 50%, #9CCB5E 50%) 0 0 / 10px 9px repeat-x;
+}
+.pill a {
+  position: relative; z-index: 1; display: block; padding: 0.55rem 1.1rem 1.15rem;
+  color: var(--noc); text-decoration: none; font-weight: 600; font-size: 0.9375rem; transition: color 0.3s;
+}
+.pill a:hover { text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 2px; }
 .pill a.on { color: var(--rosa); }
 .pill .ind {
-  position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 999px;
-  background: var(--pokos); opacity: 0;
-  transition: left 0.4s cubic-bezier(0.2, 0.7, 0.2, 1), width 0.4s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.2s;
+  position: absolute; z-index: 0; top: -8px; bottom: 0; left: 0; width: 0; background: var(--pokos);
+  border-inline: 2px solid var(--pokos-2); opacity: 0;
+  transition: left 0.6s cubic-bezier(0.45, 0, 0.2, 1), width 0.6s cubic-bezier(0.45, 0, 0.2, 1), opacity 0.2s;
 }
+.ind__mower { position: absolute; bottom: 2px; right: -0.8rem; width: 1.6rem; height: 0.8rem; }
+.ind.rev .ind__mower { right: auto; left: -0.8rem; transform: scaleX(-1); }
 .right { display: flex; align-items: center; gap: 0.5rem; }
-.bar .btn { border-radius: 999px; }
+.bar .btn { min-height: 2.75rem; }
 .menubtn {
   display: none; align-items: center; gap: 0.6rem; height: 2.75rem; padding: 0 1.1rem 0 1rem;
   border: 0; border-radius: 999px; background: var(--pokos); color: var(--rosa);
@@ -234,10 +245,9 @@ a:hover { color: var(--noc); }
 
 /* Sound toggle: sounds only after the visitor asks for them */
 .sound {
-  position: fixed; left: max(1rem, 3vw); bottom: 1rem; z-index: 25;
-  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem 0 0.85rem;
-  border: 1.5px solid #D5DCC6; border-radius: 999px; background: var(--rosa); color: var(--noc);
-  font: 600 0.9375rem/1 var(--font-text); cursor: pointer;
+  position: absolute; left: max(1rem, 2vw); bottom: 1rem; z-index: 5;
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0;
+  border: 1.5px solid #D5DCC6; border-radius: 50%; background: var(--rosa); color: var(--noc); cursor: pointer;
   box-shadow: 0 10px 26px -18px rgba(27, 35, 22, 0.6);
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
@@ -259,9 +269,9 @@ a:hover { color: var(--noc); }
 .services { padding: var(--s-6) 0 var(--s-6); position: relative; }
 .services > .wrap:first-child { text-align: center; }
 .services > .wrap:first-child .intro { margin-inline: auto; }
-.path { position: relative; width: min(100% - 2.5rem, var(--wrap)); margin: var(--s-5) auto 0; }
+.path { position: relative; width: min(100% - 2.5rem, var(--wrap)); margin: var(--s-6) auto 0; }
 .lane {
-  position: absolute; top: -2rem; bottom: -2rem; left: 50%; width: var(--lane); transform: translateX(-50%);
+  position: absolute; top: 0; bottom: 0; left: 50%; width: var(--lane); transform: translateX(-50%);
   background: var(--pokos); border-inline: 3px solid var(--pokos-2);
 }
 .lane__mown { display: none; }

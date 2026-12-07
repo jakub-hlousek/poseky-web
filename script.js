@@ -93,6 +93,7 @@
     const away = ease(phase(p, 0.5, 0.14));
     const mowerY = Math.min(apex, H - 6) - mh + away * (mh + 60);
     mower.style.transform = `translate(-50%, ${mowerY}px)`;
+    mower.style.visibility = away >= 0.99 ? 'hidden' : 'visible';
     zip.style.transform = `translate(-50%, ${apex}px)`;
     zip.style.opacity = String(1 - settle);
     hint.style.opacity = String(1 - clamp(p * 8));
@@ -155,7 +156,11 @@
     const mark = (id) => {
       links.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
       const a = links.find((l) => l.classList.contains('on'));
-      if (a) { ind.style.left = a.offsetLeft + 'px'; ind.style.width = a.offsetWidth + 'px'; ind.style.opacity = '1'; }
+      if (a) {
+        const prev = parseFloat(ind.style.left) || 0;
+        ind.classList.toggle('rev', a.offsetLeft < prev);
+        ind.style.left = a.offsetLeft + 'px'; ind.style.width = a.offsetWidth + 'px'; ind.style.opacity = '1';
+      }
       else ind.style.opacity = '0';
     };
     const spy = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) mark(e.target.id); }), { rootMargin: '-45% 0px -50% 0px' });
@@ -203,6 +208,7 @@
   if (path) {
     const lane = path.querySelector('.lane');
     const items = [...path.querySelectorAll('.path__item')];
+    const laneMower = path.querySelector('[data-lane-mower]');
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
     let target = 0, cur = 0, mown = 0, pointer = null, visible = false, raf = 0;
 
@@ -214,7 +220,9 @@
       const box = laneBox();
       const h = box.height;
       target = pointer !== null ? pointer - box.top : window.innerHeight * 0.62 - box.top;
-      target = clamp(target, 0, h);
+      const mh = laneMower.getBoundingClientRect().height || 0;
+      target = clamp(target, mh, h);
+      if (cur < mh) cur = mh;
       cur += (target - cur) * 0.14;
       if (Math.abs(target - cur) < 0.3) cur = target;
       mown = Math.max(mown, cur);
@@ -319,7 +327,6 @@
       osc1.frequency.setTargetAtTime(pitch, t, 0.15);
       osc2.frequency.setTargetAtTime(pitch * 2.01, t, 0.15);
       birdGain.gain.setTargetAtTime(inHero ? 0.5 : 0, t, 0.4);
-      soundBtn.classList.toggle('is-away', !inHero && !on);
     };
 
     const setSound = (next) => {
@@ -327,7 +334,10 @@
       if (on && !ac) build();
       if (ac) (on ? ac.resume() : ac.suspend());
       soundBtn.setAttribute('aria-pressed', String(on));
-      soundLabel.textContent = on ? 'Vypnout zvuky' : 'Zapnout zvuky zahrady';
+      const label = on ? 'Vypnout zvuky zahrady' : 'Zapnout zvuky zahrady';
+      soundLabel.textContent = label;
+      soundBtn.setAttribute('aria-label', label);
+      soundBtn.title = label;
       clearTimeout(birdTimer);
       if (on) { birds(); mix(); }
     };
@@ -337,7 +347,6 @@
       speed = speed * 0.6 + Math.abs(window.scrollY - lastY) * 0.4;
       lastY = window.scrollY;
       mix();
-      if (!on) soundBtn.classList.toggle('is-away', hero.getBoundingClientRect().bottom < window.innerHeight * 0.3);
     }, { passive: true });
     // let the engine settle back to idle when scrolling stops
     setInterval(() => { if (on) { speed *= 0.5; mix(); } }, 150);
