@@ -250,7 +250,10 @@
     start();
   }
 
-  window.addEventListener('pageshow', () => { if (!location.hash) window.scrollTo(0, 0); request(); });
+  // A refresh always starts at the uncut lawn
+  window.addEventListener('pageshow', () => { window.scrollTo(0, 0); request(); });
+  window.addEventListener('beforeunload', () => { window.scrollTo(0, 0); });
+  window.scrollTo(0, 0);
 
   // Garden sounds: generated in the browser, only after the visitor turns them on.
   // Birds sing while the hero is on screen; the mower hums louder the faster you scroll.
