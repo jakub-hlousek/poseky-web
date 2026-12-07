@@ -448,4 +448,180 @@
     // On touch screens the mower finishes the strip once the logo is in view
     new IntersectionObserver((es) => { if (!fineP.matches && es[0].isIntersecting) logo3d.classList.add('is-done'); }, { threshold: 0.8 }).observe(logo3d);
   }
+
+  // ---------- Particles ----------
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const fitCanvas = (cv) => {
+    const st = { cv, ctx: cv.getContext('2d'), W: 0, H: 0 };
+    const fit = () => {
+      const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+      st.W = r.width; st.H = r.height; cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d);
+      st.ctx.setTransform(d, 0, 0, d, 0, 0);
+    };
+    new ResizeObserver(fit).observe(cv); fit();
+    return st;
+  };
+  const loopWhile = (el, step) => {
+    let on = false, raf = 0, last = 0;
+    const tick = (now) => { const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; step(dt); raf = on ? requestAnimationFrame(tick) : 0; };
+    new IntersectionObserver((es) => { on = es[0].isIntersecting && !reduce.matches; if (on && !raf) { last = 0; raf = requestAnimationFrame(tick); } }).observe(el);
+  };
+  let px = 0, py = 0;
+  // Particles never cross the hero text: we skip any particle inside the visible names or logo
+  const textBoxes = () => {
+    const sr = stage.getBoundingClientRect(), out = [];
+    [names, lockup].forEach((el) => {
+      if (parseFloat(el.style.opacity || '0') < 0.02) return;
+      el.querySelectorAll('.names__line, img').forEach((n) => {
+        const r = n.getBoundingClientRect();
+        out.push([r.left - sr.left - 16, r.top - sr.top - 16, r.right - sr.left + 16, r.bottom - sr.top + 16]);
+      });
+    });
+    if (parseFloat(end.style.opacity || '0') > 0.02) {
+      end.querySelectorAll('.hero__lead, .hero__cta').forEach((n) => {
+        const r = n.getBoundingClientRect();
+        out.push([r.left - sr.left - 16, r.top - sr.top - 16, r.right - sr.left + 16, r.bottom - sr.top + 16]);
+      });
+    }
+    return out;
+  };
+  const inBox = (boxes, x, y, pad) => boxes.some((b) => x > b[0] - pad && x < b[2] + pad && y > b[1] - pad && y < b[3] + pad);
+  window.addEventListener('pointermove', (e) => { px = e.clientX / window.innerWidth - 0.5; py = e.clientY / window.innerHeight - 0.5; }, { passive: true });
+
+  // 1. Seeds and pollen float in the sky the zip uncovers; scrolling flies the camera into them
+  const seedsCv = hero.querySelector('[data-fx-seeds]');
+  if (seedsCv) {
+    const S = fitCanvas(seedsCv);
+    const seeds = Array.from({ length: window.innerWidth < 700 ? 140 : 240 }, () => ({ x: rnd(-2.6, 2.6), y: rnd(-1.5, 1.1), z: rnd(0, 14), r: rnd(0.05, 0.11), k: Math.random() < 0.45, ph: rnd(0, 6) }));
+    let cz = 0, t = 0, lastP = 0;
+    loopWhile(hero, (dt) => {
+      const { ctx, W, H } = S; t += dt;
+      const p = progress();
+      cz += dt * 0.3 + Math.max(0, p - lastP) * 14; lastP = p;
+      ctx.clearRect(0, 0, W, H);
+      const F = W * 0.6, cx = px * 1.1, cy = py * 0.7, boxes = textBoxes();
+      for (const s of seeds) {
+        const z = ((s.z - cz) % 14 + 14) % 14 + 0.3;
+        const x = W / 2 + (s.x + Math.sin(t * 0.6 + s.ph) * 0.15 - cx) * F / z;
+        const y = H / 2 + (s.y + Math.cos(t * 0.5 + s.ph) * 0.12 - cy) * F / z;
+        const r = Math.min(16, Math.max(0.6, s.r * F / z));
+        if (inBox(boxes, x, y, r)) continue;
+        ctx.globalAlpha = Math.max(0, Math.min(0.9, 1.3 - z / 11));
+        if (s.k) {
+          ctx.strokeStyle = '#7D8B6E'; ctx.lineWidth = Math.max(0.4, r * 0.07);
+          for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2 + s.ph; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r * 0.8 - r * 0.4); ctx.stroke(); }
+          ctx.fillStyle = '#8A5916'; ctx.beginPath(); ctx.arc(x, y + r * 0.2, Math.max(0.8, r * 0.14), 0, 7); ctx.fill();
+        } else { ctx.fillStyle = '#D9BD2E'; ctx.beginPath(); ctx.arc(x, y, r * 0.35, 0, 7); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  // 2. Cut grass flies out of the zip behind the mower, rises, casts a shadow and lands
+  const clipCv = hero.querySelector('[data-fx-clip]');
+  if (clipCv) {
+    const S = fitCanvas(clipCv);
+    let bits = [], lastP = 0;
+    loopWhile(hero, (dt) => {
+      const { ctx, W, H } = S;
+      const p = progress();
+      const dp = Math.max(0, p - lastP); lastP = p;
+      if (p < 0.4 && dp > 0) {
+        const mr = mower.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+        const ox = mr.left + mr.width / 2 - sr.left, oy = mr.bottom - sr.top;
+        const n = Math.min(40, Math.round(dp * 2600));
+        for (let i = 0; i < n; i++) bits.push({ x: ox + rnd(-12, 12), y: oy - rnd(0, 20), h: 0, vx: rnd(-160, 160), vy: rnd(-90, 30), vh: rnd(90, 210), a: rnd(0, 6), va: rnd(-9, 9), life: 0 });
+      }
+      ctx.clearRect(0, 0, W, H);
+      bits = bits.filter((b) => b.life < 1.6);
+      const boxes = textBoxes();
+      for (const b of bits) {
+        b.life += dt;
+        if (b.h > 0 || b.vh > 0) { b.x += b.vx * dt; b.y += b.vy * dt; b.vh -= 420 * dt; b.h = Math.max(0, b.h + b.vh * dt); b.a += b.va * dt; if (b.h === 0) { b.vh = 0; b.vx = 0; b.vy = 0; } }
+        const sz = 1 + b.h / 70, fade = Math.min(1, (1.6 - b.life) / 0.5);
+        if (inBox(boxes, b.x, b.y - b.h, 10)) continue;
+        ctx.globalAlpha = 0.25 * fade; ctx.fillStyle = '#1B2316'; ctx.fillRect(b.x + b.h * 0.25, b.y + b.h * 0.35, 6, 2);
+        ctx.globalAlpha = fade; ctx.save(); ctx.translate(b.x, b.y - b.h); ctx.rotate(b.a);
+        ctx.fillStyle = b.va > 0 ? '#9CCB5E' : '#6DB02E'; ctx.fillRect(-4 * sz, -1.2 * sz, 8 * sz, 2.4 * sz); ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  // 3. Once, on arrival: a short low flight over the lawn, then it fades into the lawn seen from above
+  const introCv = hero.querySelector('[data-fx-intro]');
+  if (introCv && !reduce.matches && window.scrollY < 5) {
+    const S = fitCanvas(introCv);
+    const blades = Array.from({ length: window.innerWidth < 700 ? 420 : 850 }, () => ({ x: rnd(-7, 7), z: rnd(0, 26), h: rnd(0.18, 0.42), w: rnd(0.012, 0.025), c: ['#6DB02E', '#4A8C1E', '#9CCB5E', '#6DB02E'][Math.floor(rnd(0, 4))] }));
+    let t = 0, cz = 0, done = false, raf = 0, last = 0;
+    introCv.classList.add('is-on');
+    const finish = () => {
+      if (done) return; done = true; introCv.classList.remove('is-on');
+      setTimeout(() => { cancelAnimationFrame(raf); introCv.remove(); }, 700);
+      ['wheel', 'touchstart', 'keydown'].forEach((ev) => window.removeEventListener(ev, finish));
+    };
+    ['wheel', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, finish, { passive: true }));
+    const frame = (now) => {
+      const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; t += dt;
+      const { ctx, W, H } = S;
+      // the camera rises as the flight ends, so the horizon slides up and the lawn fills the screen
+      const rise = Math.max(0, Math.min(1, (t - 1.2) / 1.0));
+      const hor = H * (0.42 - rise * 0.6 - py * 0.08);
+      ctx.fillStyle = '#F1F4E6'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#D9BD2E'; ctx.beginPath(); ctx.arc(W * 0.8, hor - H * 0.14, Math.min(W, H) * 0.1, 0, 7); ctx.fill();
+      ctx.fillStyle = '#2E6413'; ctx.fillRect(0, Math.max(0, hor), W, H);
+      cz += dt * (3 + rise * 4);
+      const F = W * 0.7, eye = 0.55 + rise * 2.5, depth = 26, cx = px * 3;
+      const list = blades.map((b) => ({ b, z: ((b.z - cz) % depth + depth) % depth + 0.4 })).sort((a, c) => c.z - a.z);
+      for (const { b, z } of list) {
+        const bx = W / 2 + (b.x - cx) * F / z, by = hor + eye * F / z;
+        if (bx < -40 || bx > W + 40 || by > H + 60) continue;
+        const hh = b.h * F / z * (1 - rise * 0.7), sway = Math.sin(t * 2 + b.x * 1.3 + b.z) * hh * 0.25, w = Math.max(1, b.w * F / z);
+        ctx.globalAlpha = Math.min(1, 1.4 - z / depth); ctx.fillStyle = b.c;
+        ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.quadraticCurveTo(bx + sway * 0.3, by - hh * 0.6, bx + sway, by - hh); ctx.quadraticCurveTo(bx + sway * 0.3, by - hh * 0.6, bx + w, by); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (t > 2.3) finish();
+      if (!done || t < 3.2) raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+  } else if (introCv) { introCv.remove(); }
+
+  // 4. Seasons in the air around the 3D garden: petals, droplets, leaves or snow, in front of it and behind it
+  const backCv = document.querySelector('[data-fx-back]'), frontCv = document.querySelector('[data-fx-front]');
+  if (backCv && frontCv && yearTile) {
+    const B = fitCanvas(backCv), Fr = fitCanvas(frontCv);
+    const look = {
+      jaro: { cols: ['#D9BD2E', '#FFFFFF', '#F4D56A'], shape: 'flower', fall: 0.35 },
+      leto: { cols: ['#4A8C1E', '#2E6413'], shape: 'drop', fall: 1.4 },
+      podzim: { cols: ['#D9BD2E', '#8A5916', '#B8821E'], shape: 'leaf', fall: 0.45 },
+      zima: { cols: ['#FFFFFF', '#E4EAEC'], shape: 'snow', fall: 0.25 }
+    };
+    const ps = Array.from({ length: 150 }, () => ({ x: rnd(-2.5, 2.5), y: rnd(-1.6, 1.6), z: rnd(1.2, 6), r: rnd(0.03, 0.07), a: rnd(0, 6), va: rnd(-2, 2), ph: rnd(0, 6), ci: Math.floor(rnd(0, 3)) }));
+    let t = 0;
+    const paint = (S, front, L, dt) => {
+      const { ctx, W, H } = S; const F = W * 0.55;
+      ctx.clearRect(0, 0, W, H);
+      for (const p of ps) {
+        if ((p.z < 3) !== front) continue;
+        if (front) { p.y += dt * L.fall * (0.6 + p.r * 6); p.x += dt * (px * 1.2 + Math.sin(t + p.ph) * 0.2); p.a += dt * p.va; if (p.y > 1.6) { p.y = -1.6; p.x = rnd(-2.5, 2.5); } }
+        const x = W / 2 + p.x * F / p.z, y = H / 2 + p.y * F / p.z, r = p.r * F / p.z;
+        ctx.globalAlpha = Math.min(1, 1.5 - p.z / 6); ctx.fillStyle = L.cols[p.ci % L.cols.length];
+        if (L.shape === 'flower') { for (let i = 0; i < 5; i++) { const an = i / 5 * 6.28 + p.a; ctx.beginPath(); ctx.arc(x + Math.cos(an) * r * 0.5, y + Math.sin(an) * r * 0.5, r * 0.38, 0, 7); ctx.fill(); } }
+        else if (L.shape === 'drop') { ctx.beginPath(); ctx.ellipse(x, y, r * 0.25, r * 0.7, 0, 0, 7); ctx.fill(); }
+        else if (L.shape === 'leaf') { ctx.save(); ctx.translate(x, y); ctx.rotate(p.a); ctx.scale(1, Math.abs(Math.sin(p.a * 1.3)) * 0.7 + 0.3); ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.5, 0, 0, 7); ctx.fill(); ctx.restore(); }
+        else { ctx.strokeStyle = '#B9C6CA'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r * 0.35, 0, 7); ctx.fill(); ctx.stroke(); }
+      }
+      ctx.globalAlpha = 1;
+    };
+    loopWhile(backCv, (dt) => {
+      if (!backCv.offsetParent) return;
+      t += dt;
+      const L = look[yearTile.dataset.season] || look.jaro;
+      // move the back particles too (they live in the same list; the front pass moves only the near ones)
+      for (const p of ps) if (p.z >= 3) { p.y += dt * L.fall * (0.6 + p.r * 6); p.x += dt * (px * 1.2 + Math.sin(t + p.ph) * 0.2); p.a += dt * p.va; if (p.y > 1.6) { p.y = -1.6; p.x = rnd(-2.5, 2.5); } }
+      paint(B, false, L, 0);
+      paint(Fr, true, L, dt);
+    });
+  }
 })();

@@ -510,6 +510,14 @@ a:hover { color: var(--noc); }
 .t3--logo:hover .t3__mowerpos, .t3--logo.is-done .t3__mowerpos { top: 6% !important; }
 @media (max-width: 860px) { .contact__grid { grid-template-columns: minmax(0, 1fr); } .t3--logo { justify-self: center; order: -1; --s: 9rem; } }
 
+/* Particles: drawn in the browser, never over text, off with reduced motion */
+.fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.fx--intro { z-index: 4; opacity: 0; transition: opacity 0.6s ease; }
+.fx--intro.is-on { opacity: 1; }
+.year__stage { position: sticky; }
+.fx--year { inset: -12% 0; width: 100%; height: 124%; }
+.no-js .fx, .static .fx { display: none; }
+
 /* Footer */
 .foot { background: var(--noc); color: var(--rosa); padding: var(--s-5) 0; font-size: var(--fs-small); }
 .foot__inner { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
