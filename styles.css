@@ -44,7 +44,7 @@
 
   --radius: 10px;
   --wrap: 68rem;
-  --top-h: 4rem;
+  --top-h: 4.75rem;
   --lane: 2.25rem;
 }
 
@@ -101,9 +101,12 @@ a:hover { color: var(--noc); }
   background: var(--rosa);
   border-bottom: 1px solid #DCE2CF;
 }
-.top__logo { display: block; transition: opacity 0.25s ease; }
-.top__logo img { height: 2.5rem; width: auto; }
-.js .top:not(.is-past) .top__logo { opacity: 0; pointer-events: none; }
+.top__logo { display: block; }
+.top__logo img { height: 3.25rem; width: auto; }
+@media (max-width: 760px) { .top__logo img { height: 2.75rem; } }
+/* The whole header stays hidden until the lawn is mowed */
+.top { transition: opacity 0.35s ease, visibility 0s linear 0s; }
+.js .top:not(.is-past) { opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0s linear 0.35s; }
 .top__nav { display: flex; gap: var(--s-3); margin-left: auto; }
 .top__nav a { color: var(--noc); text-decoration: none; font-weight: 600; font-size: 0.9375rem; padding: 0.5rem 0; }
 .top__nav a:hover { text-decoration: underline; }
@@ -134,11 +137,13 @@ a:hover { color: var(--noc); }
 }
 .names__line {
   font-family: var(--font-display); font-size: var(--fs-hero); line-height: 0.95;
-  letter-spacing: -0.03em; white-space: nowrap; display: flex;
-  will-change: transform;
+  letter-spacing: -0.02em; white-space: nowrap; text-align: center;
+  font-kerning: none; font-variation-settings: "opsz" 96;
 }
-.names .keep { font-weight: 800; }
-.names .drop { font-weight: 300; display: inline-block; overflow: hidden; }
+.names .keep, .names .drop { display: inline-block; }
+.names .keep { font-weight: 800; transform-origin: 0 0; will-change: transform; }
+.names .drop { font-weight: 300; }
+.names .bl { display: inline-block; width: 0; height: 0; }
 .names, .lockup { opacity: 0; }
 .lockup img { width: clamp(16rem, 58vw, 38rem); height: auto; }
 

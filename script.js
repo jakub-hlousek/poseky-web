@@ -13,8 +13,7 @@
   const hint = hero.querySelector('[data-hint]');
   const zip = hero.querySelector('[data-zip]');
   const names = hero.querySelector('[data-names]');
-  const lineA = names.querySelector('.names__line--a');
-  const lineB = names.querySelector('[data-line-b]');
+  const logoImg = hero.querySelector('[data-logo]');
   const drops = [...names.querySelectorAll('[data-drop]')];
   const keeps = [...names.querySelectorAll('.keep')];
   const lockup = hero.querySelector('[data-lockup]');
@@ -28,17 +27,39 @@
   const ease = (t) => 1 - Math.pow(1 - t, 3);
   const phase = (p, from, len) => clamp((p - from) / len);
 
-  let dropW = [];
-  let keepW = [];
-  let lineH = 0;
+  let flight = [];
   let ticking = false;
   let isStatic = false;
 
+  // Where "po" and "seky" must land: exactly on the wordmark inside logo.svg.
+  // The logo is 580 x 192 units; the wordmark starts at x 208, baseline y 160, set at 116 units.
   function measure() {
-    drops.forEach((d) => { d.style.maxWidth = ''; });
-    dropW = drops.map((d) => d.scrollWidth);
-    keepW = keeps.map((k) => k.getBoundingClientRect().width);
-    lineH = lineA.getBoundingClientRect().height;
+    const savedNames = names.style.transform;
+    const savedLock = lockup.style.transform;
+    names.style.transform = 'translateY(-50%)';
+    lockup.style.transform = 'translateY(-50%)';
+    keeps.forEach((k) => { k.style.transform = 'none'; });
+
+    const img = logoImg.getBoundingClientRect();
+    const unit = img.height / 192;
+    const x0 = img.left + 208 * unit;
+    const base = img.top + 160 * unit;
+    const fontPx = 116 * unit;
+
+    let x = x0;
+    flight = keeps.map((k) => {
+      const r = k.getBoundingClientRect();
+      const bl = k.parentElement.querySelector('.bl').getBoundingClientRect().top;
+      const src = parseFloat(getComputedStyle(k).fontSize);
+      const scale = fontPx / src;
+      const dx = x - r.left;
+      const dy = base - (bl - r.top) * scale - r.top;
+      x += r.width * scale;
+      return { dx, dy, scale };
+    });
+
+    names.style.transform = savedNames;
+    lockup.style.transform = savedLock;
   }
 
   function progress() {
@@ -58,8 +79,7 @@
     // 1. The mower runs down the middle and unzips the lawn behind it.
     const z = ease(phase(p, 0, 0.5));
     const mh = mower.getBoundingClientRect().height || 80;
-    const topH = top ? top.offsetHeight : 0;
-    const start = topH + mh + 12;
+    const start = mh + 16;
     const apex = lerp(start, H, z);
     const open = lerp(0, W / 2, z);
     // 2. The lawn settles into two slopes that meet at the mower.
@@ -81,22 +101,21 @@
 
     // 3. Two surnames appear in the sky.
     const show = phase(p, 0.42, 0.12);
-    // 4. Only "Po" and "Seky" stay and snap together.
-    const merge = ease(phase(p, 0.62, 0.14));
-    drops.forEach((d, i) => {
-      d.style.maxWidth = `${dropW[i] * (1 - merge)}px`;
-      d.style.opacity = String(1 - clamp(merge * 1.6));
-    });
-    const wA = keepW[0] || 0;
-    const wB = keepW[1] || 0;
-    lineA.style.transform = `translateX(${-merge * wB / 2}px)`;
-    lineB.style.transform = `translate(${merge * wA / 2}px, ${-merge * lineH}px)`;
-    // 5. The joined word becomes the logo.
-    const logo = phase(p, 0.83, 0.07);
-    names.style.opacity = String(show * (1 - phase(p, 0.79, 0.05)));
+    names.style.opacity = String(show);
     names.style.transform = `translateY(calc(-50% + ${(1 - show) * 24}px))`;
+    // 4. "korný" and "ra" fade away, "po" and "seky" fly onto the logo's wordmark.
+    const fade = phase(p, 0.6, 0.08);
+    drops.forEach((d) => { d.style.opacity = String(1 - fade); });
+    const fly = ease(phase(p, 0.64, 0.16));
+    keeps.forEach((k, i) => {
+      const f = flight[i] || { dx: 0, dy: 0, scale: 1 };
+      k.style.transform = `translate(${f.dx * fly}px, ${f.dy * fly}px) scale(${1 + (f.scale - 1) * fly})`;
+    });
+    // 5. The letters now sit exactly on the logo: the logo fades in over them, the lawn mark appears.
+    const logo = phase(p, 0.8, 0.08);
     lockup.style.opacity = String(logo);
-    lockup.style.transform = `translateY(-50%) scale(${0.94 + 0.06 * logo})`;
+    lockup.style.transform = 'translateY(-50%)';
+    keeps.forEach((k) => { k.style.opacity = logo >= 1 ? '0' : '1'; });
 
     const fin = phase(p, 0.88, 0.12);
     end.style.opacity = String(fin);
