@@ -19,7 +19,7 @@ Všechno v hranatých závorkách v `index.html`:
 
 - telefon (`tel:` odkaz i zobrazený text) a e-mail
 - fotky a pár vět o Vojtěchovi a Danielovi
-- fotky zahrad před a po v sekci „Naše zahrady“
+- další zakázky v sekci „Naše zahrady“ (fotky v `assets/zahrady/`, posuvník před a po funguje pro jakoukoli dvojici fotek ze stejného místa)
 
 Fotky ukládej do `assets/` jako `.webp` nebo `.jpg` a zástupné bloky (`<div class="ph ...">`) nahraď za `<img src="assets/..." alt="..." loading="lazy" width="..." height="...">`.
 

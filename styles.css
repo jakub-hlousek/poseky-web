@@ -384,12 +384,36 @@ a:hover { color: var(--noc); }
 
 /* Work */
 .work { padding: var(--s-7) 0; }
-.work__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); margin-top: var(--s-5); }
-@media (max-width: 900px) { .work__list { grid-template-columns: minmax(0, 1fr); } }
-.job__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
-.job figcaption { margin-top: var(--s-2); color: var(--seda); }
-.job figcaption strong { color: var(--noc); margin-right: 0.5rem; }
-.job { margin: 0; }
+.work__list { display: grid; gap: var(--s-6); margin-top: var(--s-5); }
+.job { margin: 0; display: grid; gap: var(--s-3); }
+.job h3 { font-size: clamp(1.625rem, 3vw, 2.25rem); font-weight: 800; }
+.job__text { display: grid; gap: var(--s-1); max-width: 40rem; }
+.job__text p { color: var(--seda); font-size: var(--fs-lead); }
+.job__media { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s-3); align-items: start; }
+.job__side { display: grid; gap: var(--s-3); }
+.job figure { margin: 0; display: grid; gap: 0.5rem; }
+.job figcaption { color: var(--seda); font-size: var(--fs-small); font-weight: 600; }
+.job img, .job video { display: block; width: 100%; height: auto; border-radius: var(--radius); background: #E3E9D4; }
+.job__video video { aspect-ratio: 9 / 16; max-height: 30rem; object-fit: cover; width: auto; max-width: 100%; }
+.job--roof { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: var(--s-5); }
+.job--roof img { aspect-ratio: 3 / 4; object-fit: cover; max-height: 34rem; }
+@media (max-width: 760px) {
+  .job__media, .job--roof { grid-template-columns: minmax(0, 1fr); }
+  .job__side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .job__video video { width: 100%; max-height: none; }
+}
+
+/* Before and after: the photo is cut where the mower stands */
+.ba { position: relative; overflow: hidden; border-radius: var(--radius); aspect-ratio: 3 / 4; touch-action: pan-y; }
+.ba img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.ba__after { clip-path: inset(0 0 0 var(--pos)); }
+.ba__line { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 3px; translate: -50% 0; background: var(--rosa); box-shadow: 0 0 0 1px rgba(27, 35, 22, 0.25); pointer-events: none; }
+.ba__knob { position: absolute; top: 50%; left: 50%; translate: -50% -50%; display: grid; place-items: center; width: 4.25rem; height: 4.25rem; border-radius: 50%; background: var(--rosa); box-shadow: 0 8px 24px -10px rgba(27, 35, 22, 0.6); }
+.ba__tag { position: absolute; top: 0.75rem; padding: 0.3rem 0.7rem; border-radius: 6px; background: rgba(27, 35, 22, 0.8); color: var(--rosa); font-weight: 600; font-size: 0.875rem; pointer-events: none; }
+.ba__tag--before { left: 0.75rem; }
+.ba__tag--after { right: 0.75rem; }
+.ba__range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.ba:has(.ba__range:focus-visible) .ba__knob { outline: 3px solid var(--noc); outline-offset: 3px; }
 
 /* Contact */
 .contact { padding: var(--s-6) 0 var(--s-7); border-top: 1px solid #DCE2CF; }
@@ -470,10 +494,10 @@ a:hover { color: var(--noc); }
 /* Year: the big tile follows the season you are reading */
 .year { padding: var(--s-6) 0 var(--s-7); }
 .year__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-5); margin-top: var(--s-5); }
-.year__stage { position: sticky; top: 18vh; align-self: start; display: grid; place-items: center; }
+.year__stage { position: sticky; top: max(6.5rem, calc(50vh - var(--stage-h) / 2)); align-self: start; display: grid; place-items: center; --stage-h: calc(clamp(14rem, 24vw, 20rem) * 1.25); }
 .t3--big { --s: clamp(14rem, 24vw, 20rem); }
 .year__list { list-style: none; margin: 0; padding: 0; }
-.season { min-height: 62vh; padding: var(--s-4) 0; display: flex; flex-direction: column; justify-content: center; gap: var(--s-1); opacity: 0.45; transition: opacity 0.4s; }
+.season { min-height: 70vh; padding: var(--s-4) 0; display: flex; flex-direction: column; justify-content: center; gap: var(--s-1); opacity: 0.45; transition: opacity 0.4s; }
 .season.is-active { opacity: 1; }
 .season h3 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; }
 .season__when { color: var(--hlina); font-weight: 600; }
@@ -512,8 +536,6 @@ a:hover { color: var(--noc); }
 
 /* Particles: drawn in the browser, never over text, off with reduced motion */
 .fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.fx--intro { z-index: 4; opacity: 0; transition: opacity 0.6s ease; }
-.fx--intro.is-on { opacity: 1; }
 .year__stage { position: sticky; }
 .fx--year { inset: -12% 0; width: 100%; height: 124%; }
 .no-js .fx, .static .fx { display: none; }

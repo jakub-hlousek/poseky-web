@@ -548,45 +548,6 @@
     });
   }
 
-  // 3. Once, on arrival: a short low flight over the lawn, then it fades into the lawn seen from above
-  const introCv = hero.querySelector('[data-fx-intro]');
-  if (introCv && !reduce.matches && window.scrollY < 5) {
-    const S = fitCanvas(introCv);
-    const blades = Array.from({ length: window.innerWidth < 700 ? 420 : 850 }, () => ({ x: rnd(-7, 7), z: rnd(0, 26), h: rnd(0.18, 0.42), w: rnd(0.012, 0.025), c: ['#6DB02E', '#4A8C1E', '#9CCB5E', '#6DB02E'][Math.floor(rnd(0, 4))] }));
-    let t = 0, cz = 0, done = false, raf = 0, last = 0;
-    introCv.classList.add('is-on');
-    const finish = () => {
-      if (done) return; done = true; introCv.classList.remove('is-on');
-      setTimeout(() => { cancelAnimationFrame(raf); introCv.remove(); }, 700);
-      ['wheel', 'touchstart', 'keydown'].forEach((ev) => window.removeEventListener(ev, finish));
-    };
-    ['wheel', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, finish, { passive: true }));
-    const frame = (now) => {
-      const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; t += dt;
-      const { ctx, W, H } = S;
-      // the camera rises as the flight ends, so the horizon slides up and the lawn fills the screen
-      const rise = Math.max(0, Math.min(1, (t - 1.2) / 1.0));
-      const hor = H * (0.42 - rise * 0.6 - py * 0.08);
-      ctx.fillStyle = '#F1F4E6'; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#D9BD2E'; ctx.beginPath(); ctx.arc(W * 0.8, hor - H * 0.14, Math.min(W, H) * 0.1, 0, 7); ctx.fill();
-      ctx.fillStyle = '#2E6413'; ctx.fillRect(0, Math.max(0, hor), W, H);
-      cz += dt * (3 + rise * 4);
-      const F = W * 0.7, eye = 0.55 + rise * 2.5, depth = 26, cx = px * 3;
-      const list = blades.map((b) => ({ b, z: ((b.z - cz) % depth + depth) % depth + 0.4 })).sort((a, c) => c.z - a.z);
-      for (const { b, z } of list) {
-        const bx = W / 2 + (b.x - cx) * F / z, by = hor + eye * F / z;
-        if (bx < -40 || bx > W + 40 || by > H + 60) continue;
-        const hh = b.h * F / z * (1 - rise * 0.7), sway = Math.sin(t * 2 + b.x * 1.3 + b.z) * hh * 0.25, w = Math.max(1, b.w * F / z);
-        ctx.globalAlpha = Math.min(1, 1.4 - z / depth); ctx.fillStyle = b.c;
-        ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.quadraticCurveTo(bx + sway * 0.3, by - hh * 0.6, bx + sway, by - hh); ctx.quadraticCurveTo(bx + sway * 0.3, by - hh * 0.6, bx + w, by); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      if (t > 2.3) finish();
-      if (!done || t < 3.2) raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-  } else if (introCv) { introCv.remove(); }
-
   // 4. Seasons in the air around the 3D garden: petals, droplets, leaves or snow, in front of it and behind it
   const backCv = document.querySelector('[data-fx-back]'), frontCv = document.querySelector('[data-fx-front]');
   if (backCv && frontCv && yearTile) {
@@ -624,4 +585,19 @@
       paint(Fr, true, L, dt);
     });
   }
+
+  // Our gardens: drag the mower across the photo to compare before and after
+  document.querySelectorAll('[data-ba]').forEach((ba) => {
+    const range = ba.querySelector('[data-ba-range]');
+    const set = (v) => { ba.style.setProperty('--pos', v + '%'); };
+    range.addEventListener('input', () => set(range.value));
+    set(range.value);
+  });
+  // Videos play, muted, only while on screen; with reduced motion they wait for a click
+  document.querySelectorAll('video[data-autoplay]').forEach((v) => {
+    if (reduce.matches) { v.controls = true; return; }
+    new IntersectionObserver((es) => {
+      if (es[0].isIntersecting) { v.play().catch(() => { v.controls = true; }); } else { v.pause(); }
+    }, { threshold: 0.4 }).observe(v);
+  });
 })();

@@ -113,7 +113,6 @@
     <svg class="mower" aria-hidden="true" data-mower viewBox="0 0 30 60" width="44" height="88"><rect x="0" y="0" width="30" height="4" rx="1" fill="#1B2316"/><path d="M3,2 L8,34 M27,2 L22,34" stroke="#1B2316" stroke-width="3" stroke-linecap="round" fill="none"/><rect x="0" y="34" width="30" height="26" rx="5" fill="#D9BD2E"/><rect x="8" y="41" width="14" height="11" rx="2" fill="#1B2316"/></svg>
 
     <p class="hint" data-hint aria-hidden="true">Sjeďte dolů, posekáme to</p>
-    <canvas class="fx fx--intro" data-fx-intro aria-hidden="true"></canvas>
     <button class="sound" type="button" aria-pressed="false" aria-label="Zapnout zvuky zahrady" title="Zapnout zvuky zahrady" data-sound>
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9 H8 L13 5 V19 L8 15 H4 Z" fill="currentColor"/><path class="sound__waves" d="M16 9 Q18 12 16 15 M18.5 6.5 Q22 12 18.5 17.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="sound__off" d="M16 9 L21 15 M21 9 L16 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <span class="sr-only" data-sound-label>Zapnout zvuky zahrady</span>
@@ -249,26 +248,43 @@
     <div class="work__head">
       <div>
         <h2 id="prace-h">Naše zahrady</h2>
-        <p class="intro">Jsme na začátku. Fotky z prvních zahrad sem přidáme hned, jak budou. Vždycky před a po, ze stejného místa. Do té doby vám aspoň ukážeme, jak to u nás chodí.</p>
+        <p class="intro">Pár zakázek z poslední doby. U cesty si posuňte sekačkou a uvidíte, jak se zahrada změnila.</p>
       </div>
       <div class="t3 t3--dio" data-diorama aria-hidden="true"><div class="t3__obj"><div class="t3__top"><i class="t3__lane"></i><i class="t3__lane"></i><i class="t3__lane"></i><i class="t3__lane"></i><i class="t3__lane"></i><div class="t3__flat"><span class="t3__mowerpos" style="--mx:10%;--my:0%"><span class="m3"><i class="m3__f m3__front"></i><i class="m3__f m3__back"></i><i class="m3__f m3__left"></i><i class="m3__f m3__right"></i><i class="m3__f m3__top"><i class="m3__deck"></i></i><svg class="m3__handle" viewBox="0 0 30 40" preserveAspectRatio="none" aria-hidden="true"><path d="M5 40 L3 3 M25 40 L27 3" stroke="#1B2316" stroke-width="3.2" stroke-linecap="round" fill="none"/><rect x="0" y="0" width="30" height="4.5" rx="2" fill="#1B2316"/></svg></span></span></div><svg class="t3__stand t3__tree" viewBox="0 0 60 90" aria-hidden="true" style="--x:82%;--y:16%"><path d="M30 90 V48" stroke="#8A5916" stroke-width="7" stroke-linecap="round"/><g class="t3__crown"><circle cx="30" cy="32" r="26" class="t3__c1"/><circle cx="21" cy="22" r="11" class="t3__c2"/></g><path class="t3__snowcap" d="M6 30 Q30 -2 54 30 Q30 18 6 30 Z" fill="#FFFFFF"/><g class="t3__bare" stroke="#8A5916" stroke-width="4" stroke-linecap="round"><path d="M30 56 L16 34 M30 50 L44 30 M30 44 V18"/></g></svg></div><i class="t3__side t3__side--front"></i><i class="t3__side t3__side--right"></i><i class="t3__side t3__side--back"></i><i class="t3__side t3__side--left"></i></div></div>
     </div>
-    <div class="work__list">
-      <figure class="job">
-        <div class="job__pair">
-          <div class="ph ph--wide" role="img" aria-label="Místo pro fotku zahrady před prací">[Před]</div>
-          <div class="ph ph--wide" role="img" aria-label="Místo pro fotku zahrady po práci">[Po]</div>
+    <article class="job job--path">
+      <div class="job__media">
+        <div class="ba" data-ba style="--pos: 50%">
+          <img src="assets/zahrady/cesta-pred.webp" alt="Zahrada před dokončením: srovnaná hlína a ocelová obruba vymezující budoucí cestu" width="750" height="1000" loading="lazy" decoding="async">
+          <img class="ba__after" src="assets/zahrady/cesta-po.webp" alt="Hotová zahradní cesta ze světlého štěrku s ocelovou obrubou" width="750" height="1000" loading="lazy" decoding="async">
+          <span class="ba__tag ba__tag--before" aria-hidden="true">Před</span>
+          <span class="ba__tag ba__tag--after" aria-hidden="true">Po</span>
+          <span class="ba__line" aria-hidden="true"><span class="ba__knob"><svg viewBox="0 0 60 30" width="52" height="26" aria-hidden="true"><g transform="translate(60,0) rotate(90)"><rect x="0" y="0" width="30" height="4" rx="1" fill="#1B2316"/><path d="M3,2 L8,34 M27,2 L22,34" stroke="#1B2316" stroke-width="3" stroke-linecap="round" fill="none"/><rect x="0" y="34" width="30" height="26" rx="5" fill="#D9BD2E"/><rect x="8" y="41" width="14" height="11" rx="2" fill="#1B2316"/></g></svg></span></span>
+          <input class="ba__range" type="range" min="0" max="100" value="50" aria-label="Porovnání zahrady před a po" data-ba-range>
         </div>
-        <figcaption><strong>[Název zakázky]</strong> Praha</figcaption>
-      </figure>
-      <figure class="job">
-        <div class="job__pair">
-          <div class="ph ph--wide" role="img" aria-label="Místo pro fotku zahrady před prací">[Před]</div>
-          <div class="ph ph--wide" role="img" aria-label="Místo pro fotku zahrady po práci">[Po]</div>
+        <div class="job__side">
+          <figure class="job__video">
+            <video poster="assets/zahrady/hutneni-nahled.webp" muted loop playsinline preload="none" width="540" height="960" aria-label="Video: hutnění štěrku vibrační deskou" data-autoplay><source src="assets/zahrady/hutneni.webm" type="video/webm"><source src="assets/zahrady/hutneni.mp4" type="video/mp4"></video>
+            <figcaption>Hutnění štěrku vibrační deskou</figcaption>
+          </figure>
+          <figure>
+            <img src="assets/zahrady/cesta-prace.webp" alt="Práce na zahradě: rýče v rozkopané cestě a kolečko s hlínou" width="1000" height="750" loading="lazy" decoding="async">
+            <figcaption>Při práci</figcaption>
+          </figure>
         </div>
-        <figcaption><strong>[Název zakázky]</strong> Ústí nad Labem</figcaption>
-      </figure>
-    </div>
+      </div>
+      <div class="job__text">
+        <h3>Zahradní cesta ze štěrku</h3>
+        <p>Vytyčili jsme novou cestu, osadili ocelovou obrubu, srovnali hlínu kolem a cestu zasypali štěrkem, který jsme zhutnili vibrační deskou.</p>
+      </div>
+    </article>
+    <article class="job job--roof">
+      <img src="assets/zahrady/strecha.webp" alt="Úklid zelené střechy při západu slunce, s hráběmi v ruce" width="900" height="1200" loading="lazy" decoding="async">
+      <div class="job__text">
+        <h3>Úklid zelené střechy</h3>
+        <p>Na podzim jsme ze zelené střechy shrabali listí a suché rostliny, aby na jaře mohla znovu zezelenat.</p>
+      </div>
+    </article>
   </div>
 </section>
 
