@@ -89,7 +89,9 @@
     left.style.clipPath = `polygon(0 ${edge}px, ${mid - open}px ${edge}px, ${mid}px ${apex}px, ${mid}px ${H}px, 0 ${H}px)`;
     right.style.clipPath = `polygon(${W}px ${edge}px, ${mid + open}px ${edge}px, ${mid}px ${apex}px, ${mid}px ${H}px, ${W}px ${H}px)`;
 
-    const mowerY = Math.min(apex, H - 6) - mh;
+    // After the zip is open the mower keeps going and leaves the screen.
+    const away = ease(phase(p, 0.5, 0.14));
+    const mowerY = Math.min(apex, H - 6) - mh + away * (mh + 60);
     mower.style.transform = `translate(-50%, ${mowerY}px)`;
     zip.style.transform = `translate(-50%, ${apex}px)`;
     zip.style.opacity = String(1 - settle);
@@ -144,4 +146,101 @@
   reduce.addEventListener('change', setMode);
   setMode();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); render(); });
+
+  // Navigation: a pill slides under the section you are reading
+  const navList = document.querySelector('[data-nav]');
+  if (navList) {
+    const links = [...navList.querySelectorAll('a')];
+    const ind = navList.querySelector('.ind');
+    const mark = (id) => {
+      links.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
+      const a = links.find((l) => l.classList.contains('on'));
+      if (a) { ind.style.left = a.offsetLeft + 'px'; ind.style.width = a.offsetWidth + 'px'; ind.style.opacity = '1'; }
+      else ind.style.opacity = '0';
+    };
+    const spy = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) mark(e.target.id); }), { rootMargin: '-45% 0px -50% 0px' });
+    ['uvod', 'sluzby', 'kdo', 'prace', 'kontakt'].forEach((id) => { const el = document.getElementById(id); if (el) spy.observe(el); });
+  }
+
+  // Phone menu
+  const menu = document.querySelector('[data-menu]');
+  const menuOpen = document.querySelector('[data-menu-open]');
+  const menuClose = document.querySelector('[data-menu-close]');
+  if (menu && menuOpen && menuClose) {
+    const setMenu = (open) => {
+      menu.classList.toggle('open', open);
+      menuOpen.setAttribute('aria-expanded', String(open));
+      document.body.style.overflow = open ? 'hidden' : '';
+      (open ? menuClose : menuOpen).focus();
+    };
+    menuOpen.addEventListener('click', () => setMenu(true));
+    menuClose.addEventListener('click', () => setMenu(false));
+    menu.addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) setMenu(false); });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.classList.contains('open')) setMenu(false); });
+  }
+
+  // In-page links scroll smoothly and keep the address clean
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+    const id = a.getAttribute('href').slice(1);
+    const t = id && document.getElementById(id);
+    if (!t) return;
+    e.preventDefault();
+    const behavior = reduce.matches ? 'auto' : 'smooth';
+    if (id === 'uvod') {
+      // The logo leads to the finished hero, not back to the uncut lawn
+      window.scrollTo({ top: isStatic ? 0 : hero.offsetHeight - window.innerHeight, behavior });
+    } else {
+      t.scrollIntoView({ behavior, block: 'start' });
+    }
+    if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+    t.focus({ preventScroll: true });
+  });
+
+  // Services: a mower on its own strip follows the cursor, or the scroll, and mows the list open
+  const path = document.querySelector('[data-path]');
+  if (path) {
+    const lane = path.querySelector('.lane');
+    const items = [...path.querySelectorAll('.path__item')];
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+    let target = 0, cur = 0, mown = 0, pointer = null, visible = false, raf = 0;
+
+    const laneBox = () => lane.getBoundingClientRect();
+    const tickY = (item, top) => item.getBoundingClientRect().top - top + (parseFloat(getComputedStyle(item, '::after').top) || 0);
+
+    const frame = () => {
+      raf = 0;
+      const box = laneBox();
+      const h = box.height;
+      target = pointer !== null ? pointer - box.top : window.innerHeight * 0.62 - box.top;
+      target = clamp(target, 0, h);
+      cur += (target - cur) * 0.14;
+      if (Math.abs(target - cur) < 0.3) cur = target;
+      mown = Math.max(mown, cur);
+      path.style.setProperty('--y', cur.toFixed(1) + 'px');
+      path.style.setProperty('--mown', mown.toFixed(1) + 'px');
+      items.forEach((it) => {
+        const y = tickY(it, box.top);
+        it.classList.toggle('is-mown', mown >= y);
+        it.classList.toggle('is-near', Math.abs(cur - y) < 60);
+      });
+      if (visible && cur !== target) raf = requestAnimationFrame(frame);
+    };
+    const kick = () => { if (!raf && visible) raf = requestAnimationFrame(frame); };
+
+    const start = () => {
+      if (reduce.matches) { path.classList.remove('is-live'); return; }
+      path.classList.add('is-live');
+      kick();
+    };
+    new IntersectionObserver((es) => { visible = es[0].isIntersecting; kick(); }, { rootMargin: '100px 0px' }).observe(path);
+    window.addEventListener('scroll', kick, { passive: true });
+    path.addEventListener('pointermove', (e) => { if (canHover.matches) { pointer = e.clientY; kick(); } });
+    path.addEventListener('pointerleave', () => { pointer = null; kick(); });
+    reduce.addEventListener('change', start);
+    start();
+  }
+
+  window.addEventListener('pageshow', () => { if (!location.hash) window.scrollTo(0, 0); request(); });
 })();
