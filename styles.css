@@ -407,6 +407,98 @@ a:hover { color: var(--noc); }
 .contact__area { margin-top: var(--s-4); font-size: var(--fs-lead); }
 @media (max-width: 640px) { .contact__ways { grid-template-columns: minmax(0, 1fr); } }
 
+/* 3D piece of garden, pure CSS: a lawn block with soil sides, flat things on the lawn and standing things that face the viewer */
+.t3 {
+  --s: 15rem; --d: 2.2rem; --rx: 58deg; --rz: -36deg;
+  --l1: var(--pokos); --l2: var(--pokos-2); --uncut: var(--trava);
+  position: relative; width: calc(var(--s) * 1.55); height: calc(var(--s) * 1.25);
+  display: grid; place-items: center; perspective: 1600px;
+}
+.t3__obj { position: relative; width: var(--s); height: var(--s); transform-style: preserve-3d;
+  transform: translateY(-6%) rotateX(var(--rx)) rotateZ(var(--rz)); transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.t3__top { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); transform-style: preserve-3d; }
+.t3__lane { position: relative; display: block; background: var(--uncut); overflow: hidden; transition: background-color 0.6s; }
+.t3__lane::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--m, 1) * 100%); background: var(--l1); transition: background-color 0.6s; }
+.t3__lane:nth-child(even)::after { background: var(--l2); }
+.t3__flat { position: absolute; inset: 0; transform-style: preserve-3d; }
+.t3__side { position: absolute; display: block; backface-visibility: hidden;
+  background: linear-gradient(var(--l1) 0 14%, #6E4610 14%); transition: background 0.6s; }
+.t3__side--front { left: 0; top: 100%; width: 100%; height: var(--d); transform-origin: top; transform: rotateX(-90deg); }
+.t3__side--back { left: 0; bottom: 100%; width: 100%; height: var(--d); transform-origin: bottom; transform: rotateX(90deg) rotateY(180deg); }
+.t3__side--right { left: 100%; top: 0; width: var(--d); height: 100%; transform-origin: left; transform: rotateY(90deg);
+  background: linear-gradient(90deg, var(--l1) 0 14%, #5A390C 14%); }
+.t3__side--left { right: 100%; top: 0; width: var(--d); height: 100%; transform-origin: right; transform: rotateY(-90deg);
+  background: linear-gradient(-90deg, var(--l1) 0 14%, #5A390C 14%); }
+.t3__stand { position: absolute; left: var(--x); top: var(--y); width: calc(var(--s) * 0.3); height: auto;
+  transform-origin: 50% 100%; translate: -50% -100%;
+  transform: rotateZ(calc(-1 * var(--rz))) rotateX(calc(-1 * var(--rx))); transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.5s; }
+.t3__sprinkler { width: calc(var(--s) * 0.42); }
+.t3__sapling { width: calc(var(--s) * 0.16); }
+.t3__c1 { fill: var(--pokos-2); transition: fill 0.6s; } .t3__c2 { fill: var(--trava); transition: fill 0.6s; }
+.t3__snowcap, .t3__bare { opacity: 0; transition: opacity 0.5s; }
+.t3__flower { position: absolute; width: 6%; aspect-ratio: 1; border-radius: 50%; background: var(--horcice); box-shadow: 0 0 0 2px var(--rosa) inset; translate: -50% -50%; transition: opacity 0.5s, scale 0.5s; }
+.t3__leaf { position: absolute; width: 8%; height: 4%; border-radius: 50%; background: var(--horcice); rotate: var(--r); translate: -50% -50%; transition: opacity 0.5s, scale 0.5s; }
+.t3__leaf:nth-child(3n) { background: var(--hlina); }
+.t3__mowerpos { position: absolute; left: var(--mx); top: var(--my); width: 14%; translate: -50% -50%; }
+.t3__mower { display: block; width: 100%; height: auto; transform: rotate(var(--mrot, 0deg)); transition: transform 0.3s; }
+
+/* Seasons */
+.t3 .t3__flower, .t3 .t3__leaf, .t3 .t3__sprinkler, .t3 .t3__sapling { opacity: 0; scale: 0.4; }
+.t3[data-season="jaro"] { --l1: #3F7F1A; --l2: #5C9E2A; }
+.t3[data-season="jaro"] .t3__flower, .t3[data-season="jaro"] .t3__sapling { opacity: 1; scale: 1; }
+.t3[data-season="leto"] .t3__sprinkler { opacity: 1; scale: 1; }
+.t3[data-season="podzim"] { --l1: #4C6B1C; --l2: #6A7F26; }
+.t3[data-season="podzim"] .t3__leaf { opacity: 1; scale: 1; }
+.t3[data-season="podzim"] .t3__c1 { fill: var(--hlina); } .t3[data-season="podzim"] .t3__c2 { fill: var(--horcice); }
+.t3[data-season="zima"] { --l1: #FFFFFF; --l2: #E4EAEC; }
+.t3[data-season="zima"] .t3__crown { opacity: 0; }
+.t3[data-season="zima"] .t3__snowcap { opacity: 0; }
+.t3[data-season="zima"] .t3__bare { opacity: 1; }
+.t3__crown { transition: opacity 0.5s; }
+
+/* Year: the big tile follows the season you are reading */
+.year { padding: var(--s-6) 0 var(--s-7); }
+.year__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-5); margin-top: var(--s-5); }
+.year__stage { position: sticky; top: 18vh; align-self: start; display: grid; place-items: center; }
+.t3--big { --s: clamp(14rem, 24vw, 20rem); }
+.year__list { list-style: none; margin: 0; padding: 0; }
+.season { min-height: 62vh; padding: var(--s-4) 0; display: flex; flex-direction: column; justify-content: center; gap: var(--s-1); opacity: 0.45; transition: opacity 0.4s; }
+.season.is-active { opacity: 1; }
+.season h3 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; }
+.season__when { color: var(--hlina); font-weight: 600; }
+.season p:not(.season__when):not(.season__svc) { font-size: var(--fs-lead); max-width: 30rem; }
+.season__svc { display: inline-flex; align-self: flex-start; margin-top: var(--s-1); padding: 0.35rem 0.75rem; border-radius: 6px; background: #E3E9D4; font-weight: 600; font-size: 0.9375rem; }
+.t3--mini { display: none; }
+.no-js .season, .static .season { opacity: 1; }
+@media (max-width: 860px) {
+  .year__grid { grid-template-columns: minmax(0, 1fr); }
+  .year__stage { display: none; }
+  .season { min-height: 0; opacity: 1; padding: var(--s-3) 0 var(--s-4); }
+  .t3--mini { display: grid; --s: 9.5rem; margin-left: -1rem; }
+}
+
+/* Our gardens: a diorama the mower cuts as you scroll */
+.work__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-4); align-items: center; }
+.t3--dio { --s: clamp(12rem, 22vw, 17rem); --rz: -48deg; }
+.t3--dio .t3__lane { --m: 0; }
+.t3--dio .t3__lane:nth-child(even)::after { top: auto; bottom: 0; }
+.no-js .t3--dio .t3__lane, .static .t3--dio .t3__lane { --m: 1; }
+@media (max-width: 760px) { .work__head { grid-template-columns: minmax(0, 1fr); justify-items: center; } .work__head > div { justify-self: stretch; } }
+
+/* Contact: the logo as a 3D piece of lawn that turns towards the cursor */
+.contact__grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-5); align-items: center; }
+.t3--logo { --s: clamp(11rem, 18vw, 15rem); cursor: default; }
+.t3--logo .t3__lane:last-child { --m: 0.4; }
+.t3--logo .t3__lane:last-child::after { top: auto; bottom: 0; transition: height 0.9s cubic-bezier(0.5, 0, 0.2, 1); }
+.t3--logo .t3__mowerpos { transition: top 0.9s cubic-bezier(0.5, 0, 0.2, 1); }
+.t3--logo { --mrot: 180deg; }
+.t3--logo .t3__mowerpos { width: 17%; }
+.t3__tuft { width: calc(var(--s) * 0.16); }
+.t3--logo:hover .t3__tuft, .t3--logo.is-done .t3__tuft { opacity: 0; scale: 1 0.2; transition-delay: 0.3s; }
+.t3--logo:hover .t3__lane:last-child, .t3--logo.is-done .t3__lane:last-child { --m: 1; }
+.t3--logo:hover .t3__mowerpos, .t3--logo.is-done .t3__mowerpos { top: 6% !important; }
+@media (max-width: 860px) { .contact__grid { grid-template-columns: minmax(0, 1fr); } .t3--logo { justify-self: center; order: -1; --s: 9rem; } }
+
 /* Footer */
 .foot { background: var(--noc); color: var(--rosa); padding: var(--s-5) 0; font-size: var(--fs-small); }
 .foot__inner { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }

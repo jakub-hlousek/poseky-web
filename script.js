@@ -391,4 +391,61 @@
     }), { rootMargin: '-45% 0px -45% 0px' });
     people.forEach((p) => mid.observe(p));
   }
+
+  // Year: the big garden follows the season you are reading
+  const yearTile = document.querySelector('[data-year-tile]');
+  const seasons = [...document.querySelectorAll('[data-season-key]')];
+  if (yearTile && seasons.length) {
+    const setSeason = (k) => {
+      yearTile.dataset.season = k;
+      seasons.forEach((s) => s.classList.toggle('is-active', s.dataset.seasonKey === k));
+    };
+    const yearObs = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) setSeason(e.target.dataset.seasonKey); }),
+      { rootMargin: '-45% 0px -45% 0px' });
+    seasons.forEach((s) => yearObs.observe(s));
+    setSeason('jaro');
+  }
+
+  // Our gardens: the mower drives up and down the diorama as you scroll, the camera turns a little
+  const dio = document.querySelector('[data-diorama]');
+  if (dio) {
+    const lanes = [...dio.querySelectorAll('.t3__lane')];
+    const pos = dio.querySelector('.t3__mowerpos');
+    const drawDio = () => {
+      const r = dio.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const q = reduce.matches ? 1 : clamp((vh * 0.95 - r.top) / (vh * 0.75));
+      const t = q * 5;
+      lanes.forEach((l, i) => l.style.setProperty('--m', String(clamp(t - i))));
+      const lane = Math.min(4, Math.floor(t));
+      const f = clamp(t - lane);
+      const down = lane % 2 === 0;
+      pos.style.setProperty('--mx', (lane * 20 + 10) + '%');
+      pos.style.setProperty('--my', ((down ? f : 1 - f) * 100) + '%');
+      dio.style.setProperty('--mrot', down ? '0deg' : '180deg');
+      dio.style.setProperty('--rz', (-48 + q * 22).toFixed(1) + 'deg');
+      pos.style.opacity = q >= 1 ? '0' : '1';
+    };
+    let dTick = false;
+    window.addEventListener('scroll', () => { if (!dTick) { dTick = true; requestAnimationFrame(() => { dTick = false; drawDio(); }); } }, { passive: true });
+    drawDio();
+  }
+
+  // Contact: the 3D logo turns towards the cursor
+  const logo3d = document.querySelector('[data-logo3d]');
+  const contact = document.getElementById('kontakt');
+  if (logo3d && contact) {
+    const fineP = window.matchMedia('(hover: hover) and (pointer: fine)');
+    contact.addEventListener('pointermove', (e) => {
+      if (!fineP.matches || reduce.matches) return;
+      const r = logo3d.getBoundingClientRect();
+      const dx = clamp((e.clientX - (r.left + r.width / 2)) / 500, -1, 1);
+      const dy = clamp((e.clientY - (r.top + r.height / 2)) / 400, -1, 1);
+      logo3d.style.setProperty('--rz', (-36 + dx * 18).toFixed(1) + 'deg');
+      logo3d.style.setProperty('--rx', (58 - dy * 8).toFixed(1) + 'deg');
+    });
+    contact.addEventListener('pointerleave', () => { logo3d.style.removeProperty('--rz'); logo3d.style.removeProperty('--rx'); });
+    // On touch screens the mower finishes the strip once the logo is in view
+    new IntersectionObserver((es) => { if (!fineP.matches && es[0].isIntersecting) logo3d.classList.add('is-done'); }, { threshold: 0.8 }).observe(logo3d);
+  }
 })();
