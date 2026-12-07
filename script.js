@@ -243,4 +243,104 @@
   }
 
   window.addEventListener('pageshow', () => { if (!location.hash) window.scrollTo(0, 0); request(); });
+
+  // Garden sounds: generated in the browser, only after the visitor turns them on.
+  // Birds sing while the hero is on screen; the mower hums louder the faster you scroll.
+  const soundBtn = document.querySelector('[data-sound]');
+  const soundLabel = document.querySelector('[data-sound-label]');
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (soundBtn && AudioCtx) {
+    let ac = null, on = false, engineGain, birdGain, osc1, osc2, birdTimer = 0, lastY = window.scrollY, speed = 0;
+
+    const build = () => {
+      ac = new AudioCtx();
+      const master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
+
+      // Mower: a low two-stroke chug, pulsed by a fast tremolo, with a little noise for the blade
+      engineGain = ac.createGain(); engineGain.gain.value = 0;
+      const tone = ac.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 650;
+      osc1 = ac.createOscillator(); osc1.type = 'sawtooth'; osc1.frequency.value = 42;
+      osc2 = ac.createOscillator(); osc2.type = 'square'; osc2.frequency.value = 84.5;
+      const o2g = ac.createGain(); o2g.gain.value = 0.35;
+      const chug = ac.createGain(); chug.gain.value = 0.6;
+      const lfo = ac.createOscillator(); lfo.frequency.value = 11;
+      const lfoAmt = ac.createGain(); lfoAmt.gain.value = 0.4;
+      lfo.connect(lfoAmt).connect(chug.gain);
+      const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const noise = ac.createBufferSource(); noise.buffer = buf; noise.loop = true;
+      const blade = ac.createBiquadFilter(); blade.type = 'bandpass'; blade.frequency.value = 1400; blade.Q.value = 0.8;
+      const bladeGain = ac.createGain(); bladeGain.gain.value = 0.12;
+      osc1.connect(chug); osc2.connect(o2g).connect(chug);
+      chug.connect(tone).connect(engineGain);
+      noise.connect(blade).connect(bladeGain).connect(engineGain);
+      engineGain.connect(master);
+      [osc1, osc2, lfo, noise].forEach((n) => n.start());
+
+      // Birds: short whistled phrases from random spots left and right
+      birdGain = ac.createGain(); birdGain.gain.value = 0; birdGain.connect(master);
+    };
+
+    const chirp = () => {
+      const t0 = ac.currentTime + 0.05;
+      const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+      if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; pan.connect(birdGain); }
+      const out = pan || birdGain;
+      const notes = 2 + Math.floor(Math.random() * 4);
+      const base = 2200 + Math.random() * 1600;
+      for (let i = 0; i < notes; i++) {
+        const t = t0 + i * (0.11 + Math.random() * 0.06);
+        const o = ac.createOscillator(); o.type = 'sine';
+        const g = ac.createGain(); g.gain.value = 0;
+        const f = base * (0.9 + Math.random() * 0.3);
+        o.frequency.setValueAtTime(f, t);
+        o.frequency.exponentialRampToValueAtTime(f * (1.25 + Math.random() * 0.4), t + 0.05);
+        o.frequency.exponentialRampToValueAtTime(f * 0.85, t + 0.1);
+        g.gain.linearRampToValueAtTime(0.18, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+        o.connect(g).connect(out); o.start(t); o.stop(t + 0.12);
+      }
+    };
+    const birds = () => {
+      if (!on) return;
+      chirp();
+      birdTimer = setTimeout(birds, 700 + Math.random() * 2600);
+    };
+
+    // Called on every hero frame with the scroll progress
+    const mix = () => {
+      if (!on || !ac) return;
+      const p = progress();
+      const inHero = hero.getBoundingClientRect().bottom > window.innerHeight * 0.3;
+      const mowing = p < 0.62 ? 1 : 0;
+      const t = ac.currentTime;
+      engineGain.gain.setTargetAtTime(mowing * (0.05 + Math.min(speed, 60) / 60 * 0.13), t, 0.12);
+      const pitch = 42 + Math.min(speed, 60) * 0.35;
+      osc1.frequency.setTargetAtTime(pitch, t, 0.15);
+      osc2.frequency.setTargetAtTime(pitch * 2.01, t, 0.15);
+      birdGain.gain.setTargetAtTime(inHero ? 0.5 : 0, t, 0.4);
+      soundBtn.classList.toggle('is-away', !inHero && !on);
+    };
+
+    const setSound = (next) => {
+      on = next;
+      if (on && !ac) build();
+      if (ac) (on ? ac.resume() : ac.suspend());
+      soundBtn.setAttribute('aria-pressed', String(on));
+      soundLabel.textContent = on ? 'Vypnout zvuky' : 'Zapnout zvuky zahrady';
+      clearTimeout(birdTimer);
+      if (on) { birds(); mix(); }
+    };
+    soundBtn.addEventListener('click', () => setSound(!on));
+
+    window.addEventListener('scroll', () => {
+      speed = speed * 0.6 + Math.abs(window.scrollY - lastY) * 0.4;
+      lastY = window.scrollY;
+      mix();
+      if (!on) soundBtn.classList.toggle('is-away', hero.getBoundingClientRect().bottom < window.innerHeight * 0.3);
+    }, { passive: true });
+    // let the engine settle back to idle when scrolling stops
+    setInterval(() => { if (on) { speed *= 0.5; mix(); } }, 150);
+    document.addEventListener('visibilitychange', () => { if (ac && on) (document.hidden ? ac.suspend() : ac.resume()); });
+  }
 })();
