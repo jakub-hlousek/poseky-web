@@ -30,7 +30,7 @@
   let lastClip = '';
   let mowerH = 0;
   // shared with the particles, so they never measure the page themselves
-  const heroState = { mowerX: 0, mowerBottom: 0, boxes: [], p: 0 };
+  const heroState = { mowerX: 0, mowerBottom: 0, boxes: [], p: -1, visible: false };
   let ticking = false;
   let isStatic = false;
 
@@ -90,8 +90,10 @@
     const edge = settle * (narrow ? 0.86 : 0.74) * H;
     const mid = W / 2;
     // One lawn layer, cut in a V: half the repainting of two halves
-    const clip = `polygon(0 ${edge.toFixed(1)}px, ${(mid - open).toFixed(1)}px ${edge.toFixed(1)}px, ${mid}px ${apex.toFixed(1)}px, ${(mid + open).toFixed(1)}px ${edge.toFixed(1)}px, ${W}px ${edge.toFixed(1)}px, ${W}px ${H}px, 0 ${H}px)`;
-    if (clip !== lastClip) { left.style.clipPath = clip; lastClip = clip; }
+    {
+      const clip = `polygon(0 ${edge.toFixed(1)}px, ${(mid - open).toFixed(1)}px ${edge.toFixed(1)}px, ${mid}px ${apex.toFixed(1)}px, ${(mid + open).toFixed(1)}px ${edge.toFixed(1)}px, ${W}px ${edge.toFixed(1)}px, ${W}px ${H}px, 0 ${H}px)`;
+      if (clip !== lastClip) { left.style.clipPath = clip; lastClip = clip; }
+    }
 
     // After the zip is open the mower keeps going and leaves the screen.
     const away = ease(phase(p, 0.5, 0.14));
@@ -135,6 +137,8 @@
   }
 
   function request() {
+    // while the hero is on screen its own frame loop renders it; scroll events only help elsewhere
+    if (heroState.visible && !isStatic) return;
     if (!ticking) {
       ticking = true;
       requestAnimationFrame(render);
@@ -144,6 +148,7 @@
   function setMode() {
     isStatic = reduce.matches;
     root.classList.toggle('static', isStatic);
+
     measure();
     render();
   }
@@ -527,13 +532,16 @@
     });
   }
 
-  // 2. Cut grass flies out of the zip behind the mower, rises, casts a shadow and lands
+  // 2. The hero's own frame loop: renders the zip every frame (smooth on iPhone) and draws the cut grass
   const clipCv = hero.querySelector('[data-fx-clip]');
   if (clipCv) {
     const S = fitCanvas(clipCv);
-    let bits = [], lastP = 0, blank = true;
+    let bits = [], lastP = 0, painted = false, blank = true;
+    new IntersectionObserver((es) => { heroState.visible = es[0].isIntersecting; if (!heroState.visible) request(); }).observe(hero);
     loopWhile(hero, (dt) => {
       const { ctx, W, H } = S;
+      const pNow = progress();
+      if (Math.abs(pNow - heroState.p) > 0.0001 || !painted) render();
       const p = heroState.p;
       const dp = Math.max(0, p - lastP); lastP = p;
       if (p < 0.4 && dp > 0) {
@@ -541,6 +549,7 @@
         const n = Math.min(coarse ? 18 : 40, Math.round(dp * (coarse ? 1300 : 2600)));
         for (let i = 0; i < n; i++) bits.push({ x: ox + rnd(-12, 12), y: oy - rnd(0, 20), h: 0, vx: rnd(-160, 160), vy: rnd(-90, 30), vh: rnd(90, 210), a: rnd(0, 6), va: rnd(-9, 9), life: 0 });
       }
+      painted = true;
       if (!bits.length) { if (!blank) { ctx.clearRect(0, 0, W, H); blank = true; } return; }
       blank = false;
       ctx.clearRect(0, 0, W, H);
@@ -558,6 +567,7 @@
       ctx.globalAlpha = 1;
     });
   }
+
 
   // 4. Seasons in the air around the 3D garden: petals, droplets, leaves or snow, in front of it and behind it
   const backCv = document.querySelector('[data-fx-back]'), frontCv = document.querySelector('[data-fx-front]');

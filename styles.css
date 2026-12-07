@@ -234,7 +234,7 @@ a:hover { color: var(--noc); }
 }
 
 .hero__end {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 100vh; height: 100svh;
+  position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
   padding: 0 1.25rem 15svh; text-align: center; gap: var(--s-3);
   opacity: 0; pointer-events: none;
